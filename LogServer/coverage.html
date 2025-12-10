@@ -1,0 +1,596 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>config: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">LogServer/internal/config/config.go (100.0%)</option>
+				
+				<option value="file1">LogServer/internal/handlers/log_handler.go (100.0%)</option>
+				
+				<option value="file2">LogServer/internal/models/log.go (100.0%)</option>
+				
+				<option value="file3">LogServer/internal/storage/mongodb.go (68.8%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">no coverage</span>
+				<span class="cov1">low coverage</span>
+				<span class="cov2">*</span>
+				<span class="cov3">*</span>
+				<span class="cov4">*</span>
+				<span class="cov5">*</span>
+				<span class="cov6">*</span>
+				<span class="cov7">*</span>
+				<span class="cov8">*</span>
+				<span class="cov9">*</span>
+				<span class="cov10">high coverage</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package config
+
+import (
+        "fmt"
+        "os"
+        "strconv"
+
+        "github.com/joho/godotenv"
+)
+
+// Configuration holds all application configuration
+type Configuration struct {
+        Server   ServerConfiguration
+        Database DatabaseConfiguration
+}
+
+// ServerConfiguration holds server-related configuration
+type ServerConfiguration struct {
+        Port string
+        Host string
+}
+
+// DatabaseConfiguration holds database-related configuration
+type DatabaseConfiguration struct {
+        MongoURI       string
+        DatabaseName   string
+        CollectionName string
+        Timeout        int
+}
+
+// LoadConfiguration loads configuration from environment variables
+func LoadConfiguration() (*Configuration, error) <span class="cov4" title="3">{
+        // Load .env file if it exists (optional)
+        _ = godotenv.Load()
+
+        configuration := &amp;Configuration{
+                Server: ServerConfiguration{
+                        Port: getEnvWithDefault("SERVER_PORT", "8080"),
+                        Host: getEnvWithDefault("SERVER_HOST", "0.0.0.0"),
+                },
+                Database: DatabaseConfiguration{
+                        MongoURI:       getEnvWithDefault("MONGO_URI", "mongodb://localhost:27017"),
+                        DatabaseName:   getEnvWithDefault("MONGO_DATABASE", "logserver"),
+                        CollectionName: getEnvWithDefault("MONGO_COLLECTION", "logs"),
+                        Timeout:        getEnvAsIntWithDefault("MONGO_TIMEOUT", 10),
+                },
+        }
+
+        return configuration, nil
+}</span>
+
+// GetServerAddress returns the full server address
+func (configuration *Configuration) GetServerAddress() string <span class="cov4" title="3">{
+        return fmt.Sprintf("%s:%s", configuration.Server.Host, configuration.Server.Port)
+}</span>
+
+// getEnvWithDefault retrieves an environment variable or returns a default value
+func getEnvWithDefault(key, defaultValue string) string <span class="cov10" title="18">{
+        value := os.Getenv(key)
+        if value == "" </span><span class="cov8" title="10">{
+                return defaultValue
+        }</span>
+        <span class="cov7" title="8">return value</span>
+}
+
+// getEnvAsIntWithDefault retrieves an environment variable as int or returns a default value
+func getEnvAsIntWithDefault(key string, defaultValue int) int <span class="cov7" title="8">{
+        valueStr := os.Getenv(key)
+        if valueStr == "" </span><span class="cov4" title="3">{
+                return defaultValue
+        }</span>
+        <span class="cov6" title="5">value, err := strconv.Atoi(valueStr)
+        if err != nil </span><span class="cov1" title="1">{
+                return defaultValue
+        }</span>
+        <span class="cov5" title="4">return value</span>
+}
+
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package handlers
+
+import (
+        "LogServer/internal/models"
+        "LogServer/internal/storage"
+        "context"
+        "net/http"
+        "strconv"
+        "time"
+
+        "github.com/gin-gonic/gin"
+)
+
+// LogHandler handles log-related HTTP requests
+type LogHandler struct {
+        storage storage.LogStorage
+}
+
+// NewLogHandler creates a new LogHandler instance
+func NewLogHandler(logStorage storage.LogStorage) *LogHandler <span class="cov10" title="17">{
+        return &amp;LogHandler{
+                storage: logStorage,
+        }
+}</span>
+
+// IngestLog handles POST /ingest endpoint
+func (handler *LogHandler) IngestLog(ginContext *gin.Context) <span class="cov6" title="6">{
+        var request models.IngestRequest
+
+        // Bind and validate JSON request
+        if err := ginContext.ShouldBindJSON(&amp;request); err != nil </span><span class="cov5" title="4">{
+                ginContext.JSON(http.StatusBadRequest, gin.H{
+                        "error":   "Invalid request body",
+                        "details": err.Error(),
+                })
+                return
+        }</span>
+
+        // Convert request to log model
+        <span class="cov3" title="2">log := request.ToLog()
+
+        // Store log in database
+        ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+        defer cancel()
+
+        err := handler.storage.StoreLog(ctx, log)
+        if err != nil </span><span class="cov1" title="1">{
+                ginContext.JSON(http.StatusInternalServerError, gin.H{
+                        "error":   "Failed to store log",
+                        "details": err.Error(),
+                })
+                return
+        }</span>
+
+        // Return success response
+        <span class="cov1" title="1">ginContext.JSON(http.StatusCreated, gin.H{
+                "message": "Log ingested successfully",
+                "id":      log.ID.Hex(),
+        })</span>
+}
+
+// QueryLogs handles GET /logs endpoint
+func (handler *LogHandler) QueryLogs(ginContext *gin.Context) <span class="cov8" title="10">{
+        // Parse query filters
+        filter := &amp;models.LogQueryFilter{
+                Service:  ginContext.Query("service"),
+                Level:    ginContext.Query("level"),
+                Username: ginContext.Query("username"),
+        }
+
+        // Handle is.blacklisted filter
+        if blacklistedStr := ginContext.Query("is.blacklisted"); blacklistedStr != "" </span><span class="cov3" title="2">{
+                blacklisted, err := strconv.ParseBool(blacklistedStr)
+                if err != nil </span><span class="cov1" title="1">{
+                        ginContext.JSON(http.StatusBadRequest, gin.H{
+                                "error":   "Invalid is.blacklisted value",
+                                "details": "is.blacklisted must be true or false",
+                        })
+                        return
+                }</span>
+                <span class="cov1" title="1">filter.IsBlacklisted = &amp;blacklisted</span>
+        }
+
+        // Parse query options
+        <span class="cov7" title="9">queryOptions := &amp;models.LogQueryOptions{
+                Limit: 100, // Default limit
+                Sort:  ginContext.Query("sort"),
+        }
+
+        // Parse limit parameter
+        if limitStr := ginContext.Query("limit"); limitStr != "" </span><span class="cov3" title="2">{
+                limit, err := strconv.ParseInt(limitStr, 10, 64)
+                if err != nil || limit &lt; 0 </span><span class="cov1" title="1">{
+                        ginContext.JSON(http.StatusBadRequest, gin.H{
+                                "error":   "Invalid limit value",
+                                "details": "limit must be a positive integer",
+                        })
+                        return
+                }</span>
+                <span class="cov1" title="1">queryOptions.Limit = limit</span>
+        }
+
+        // Parse skip parameter (for pagination)
+        <span class="cov7" title="8">if skipStr := ginContext.Query("skip"); skipStr != "" </span><span class="cov3" title="2">{
+                skip, err := strconv.ParseInt(skipStr, 10, 64)
+                if err != nil || skip &lt; 0 </span><span class="cov1" title="1">{
+                        ginContext.JSON(http.StatusBadRequest, gin.H{
+                                "error":   "Invalid skip value",
+                                "details": "skip must be a positive integer",
+                        })
+                        return
+                }</span>
+                <span class="cov1" title="1">queryOptions.Skip = skip</span>
+        }
+
+        // Query logs from storage
+        <span class="cov7" title="7">ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+        defer cancel()
+
+        logs, err := handler.storage.QueryLogs(ctx, filter, queryOptions)
+        if err != nil </span><span class="cov1" title="1">{
+                ginContext.JSON(http.StatusInternalServerError, gin.H{
+                        "error":   "Failed to query logs",
+                        "details": err.Error(),
+                })
+                return
+        }</span>
+
+        // Return logs
+        <span class="cov6" title="6">ginContext.JSON(http.StatusOK, gin.H{
+                "count": len(logs),
+                "logs":  logs,
+        })</span>
+}
+
+// HealthCheck handles GET /health endpoint
+func (handler *LogHandler) HealthCheck(ginContext *gin.Context) <span class="cov3" title="2">{
+        ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+        defer cancel()
+
+        err := handler.storage.Ping(ctx)
+        if err != nil </span><span class="cov1" title="1">{
+                ginContext.JSON(http.StatusServiceUnavailable, gin.H{
+                        "status":  "unhealthy",
+                        "storage": "disconnected",
+                        "error":   err.Error(),
+                })
+                return
+        }</span>
+
+        <span class="cov1" title="1">ginContext.JSON(http.StatusOK, gin.H{
+                "status":  "healthy",
+                "storage": "connected",
+        })</span>
+}
+
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package models
+
+import (
+        "time"
+
+        "go.mongodb.org/mongo-driver/bson/primitive"
+)
+
+// Log represents a log entry in the system
+type Log struct {
+        ID           primitive.ObjectID `json:"id" bson:"_id,omitempty"`
+        Timestamp    time.Time          `json:"timestamp" bson:"timestamp"`
+        Service      string             `json:"service" bson:"service"`
+        Level        string             `json:"level" bson:"level"`
+        Username     string             `json:"username" bson:"username"`
+        Message      string             `json:"message" bson:"message"`
+        IsBlacklisted bool              `json:"is_blacklisted" bson:"is_blacklisted"`
+        Metadata     map[string]interface{} `json:"metadata,omitempty" bson:"metadata,omitempty"`
+}
+
+// IngestRequest represents the request body for log ingestion
+type IngestRequest struct {
+        Service      string                 `json:"service" binding:"required"`
+        Level        string                 `json:"level" binding:"required"`
+        Username     string                 `json:"username"`
+        Message      string                 `json:"message" binding:"required"`
+        IsBlacklisted bool                  `json:"is_blacklisted"`
+        Metadata     map[string]interface{} `json:"metadata,omitempty"`
+}
+
+// ToLog converts IngestRequest to Log model
+func (request *IngestRequest) ToLog() *Log <span class="cov10" title="5">{
+        return &amp;Log{
+                Timestamp:    time.Now(),
+                Service:      request.Service,
+                Level:        request.Level,
+                Username:     request.Username,
+                Message:      request.Message,
+                IsBlacklisted: request.IsBlacklisted,
+                Metadata:     request.Metadata,
+        }
+}</span>
+
+// LogQueryFilter represents filters for querying logs
+type LogQueryFilter struct {
+        Service      string
+        Level        string
+        Username     string
+        IsBlacklisted *bool
+}
+
+// LogQueryOptions represents options for querying logs
+type LogQueryOptions struct {
+        Limit int64
+        Sort  string
+        Skip  int64
+}
+
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package storage
+
+import (
+        "LogServer/internal/config"
+        "LogServer/internal/models"
+        "context"
+        "fmt"
+        "time"
+
+        "go.mongodb.org/mongo-driver/bson"
+        "go.mongodb.org/mongo-driver/mongo"
+        "go.mongodb.org/mongo-driver/mongo/options"
+)
+
+// MongoDBStorage implements LogStorage interface using MongoDB
+type MongoDBStorage struct {
+        client         *mongo.Client
+        database       *mongo.Database
+        collection     *mongo.Collection
+        configuration  *config.DatabaseConfiguration
+}
+
+// NewMongoDBStorage creates a new MongoDB storage instance
+func NewMongoDBStorage(configuration *config.DatabaseConfiguration) (*MongoDBStorage, error) <span class="cov0" title="0">{
+        ctx, cancel := context.WithTimeout(context.Background(), time.Duration(configuration.Timeout)*time.Second)
+        defer cancel()
+
+        clientOptions := options.Client().ApplyURI(configuration.MongoURI)
+        client, err := mongo.Connect(ctx, clientOptions)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to connect to MongoDB: %w", err)
+        }</span>
+
+        // Ping the database to verify connection
+        <span class="cov0" title="0">err = client.Ping(ctx, nil)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to ping MongoDB: %w", err)
+        }</span>
+
+        <span class="cov0" title="0">database := client.Database(configuration.DatabaseName)
+        collection := database.Collection(configuration.CollectionName)
+
+        // Create indexes for better query performance
+        err = createIndexes(ctx, collection)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("failed to create indexes: %w", err)
+        }</span>
+
+        <span class="cov0" title="0">fmt.Printf("Successfully connected to MongoDB: %s/%s\n", 
+                configuration.DatabaseName, 
+                configuration.CollectionName)
+
+        return &amp;MongoDBStorage{
+                client:        client,
+                database:      database,
+                collection:    collection,
+                configuration: configuration,
+        }, nil</span>
+}
+
+// createIndexes creates indexes on the logs collection
+func createIndexes(ctx context.Context, collection *mongo.Collection) error <span class="cov1" title="1">{
+        indexes := []mongo.IndexModel{
+                {
+                        Keys: bson.D{{Key: "timestamp", Value: -1}},
+                },
+                {
+                        Keys: bson.D{{Key: "service", Value: 1}},
+                },
+                {
+                        Keys: bson.D{{Key: "level", Value: 1}},
+                },
+                {
+                        Keys: bson.D{{Key: "username", Value: 1}},
+                },
+                {
+                        Keys: bson.D{{Key: "is_blacklisted", Value: 1}},
+                },
+        }
+
+        _, err := collection.Indexes().CreateMany(ctx, indexes)
+        return err
+}</span>
+
+// StoreLog stores a single log entry in MongoDB
+func (storage *MongoDBStorage) StoreLog(ctx context.Context, log *models.Log) error <span class="cov3" title="2">{
+        _, err := storage.collection.InsertOne(ctx, log)
+        if err != nil </span><span class="cov1" title="1">{
+                return fmt.Errorf("failed to insert log: %w", err)
+        }</span>
+        <span class="cov1" title="1">return nil</span>
+}
+
+// QueryLogs retrieves logs based on filters and options
+func (storage *MongoDBStorage) QueryLogs(ctx context.Context, filter *models.LogQueryFilter, queryOptions *models.LogQueryOptions) ([]*models.Log, error) <span class="cov10" title="10">{
+        // Build MongoDB filter
+        mongoFilter := bson.M{}
+
+        if filter.Service != "" </span><span class="cov1" title="1">{
+                mongoFilter["service"] = filter.Service
+        }</span>
+
+        <span class="cov10" title="10">if filter.Level != "" </span><span class="cov1" title="1">{
+                mongoFilter["level"] = filter.Level
+        }</span>
+
+        <span class="cov10" title="10">if filter.Username != "" </span><span class="cov1" title="1">{
+                mongoFilter["username"] = filter.Username
+        }</span>
+
+        <span class="cov10" title="10">if filter.IsBlacklisted != nil </span><span class="cov1" title="1">{
+                mongoFilter["is_blacklisted"] = *filter.IsBlacklisted
+        }</span>
+
+        // Build MongoDB options
+        <span class="cov10" title="10">findOptions := options.Find()
+
+        if queryOptions.Limit &gt; 0 </span><span class="cov5" title="3">{
+                findOptions.SetLimit(queryOptions.Limit)
+        }</span>
+
+        <span class="cov10" title="10">if queryOptions.Skip &gt; 0 </span><span class="cov1" title="1">{
+                findOptions.SetSkip(queryOptions.Skip)
+        }</span>
+
+        // Handle sorting
+        <span class="cov10" title="10">if queryOptions.Sort != "" </span><span class="cov3" title="2">{
+                sortOrder := 1 // ascending
+                sortField := queryOptions.Sort
+
+                // Check if sort field starts with '-' for descending order
+                if len(sortField) &gt; 0 &amp;&amp; sortField[0] == '-' </span><span class="cov1" title="1">{
+                        sortOrder = -1
+                        sortField = sortField[1:]
+                }</span>
+
+                <span class="cov3" title="2">findOptions.SetSort(bson.D{{Key: sortField, Value: sortOrder}})</span>
+        } else<span class="cov9" title="8"> {
+                // Default sort by timestamp descending
+                findOptions.SetSort(bson.D{{Key: "timestamp", Value: -1}})
+        }</span>
+
+        // Execute query
+        <span class="cov10" title="10">cursor, err := storage.collection.Find(ctx, mongoFilter, findOptions)
+        if err != nil </span><span class="cov1" title="1">{
+                return nil, fmt.Errorf("failed to query logs: %w", err)
+        }</span>
+        <span class="cov9" title="9">defer cursor.Close(ctx)
+
+        // Decode results
+        var logs []*models.Log
+        err = cursor.All(ctx, &amp;logs)
+        if err != nil </span><span class="cov1" title="1">{
+                return nil, fmt.Errorf("failed to decode logs: %w", err)
+        }</span>
+
+        <span class="cov9" title="8">return logs, nil</span>
+}
+
+// Close closes the MongoDB connection
+func (storage *MongoDBStorage) Close(ctx context.Context) error <span class="cov1" title="1">{
+        if storage.client != nil </span><span class="cov0" title="0">{
+                err := storage.client.Disconnect(ctx)
+                if err != nil </span><span class="cov0" title="0">{
+                        return fmt.Errorf("failed to disconnect from MongoDB: %w", err)
+                }</span>
+                <span class="cov0" title="0">fmt.Println("Disconnected from MongoDB")</span>
+        }
+        <span class="cov1" title="1">return nil</span>
+}
+
+// Ping checks if MongoDB is accessible
+func (storage *MongoDBStorage) Ping(ctx context.Context) error <span class="cov3" title="2">{
+        err := storage.client.Ping(ctx, nil)
+        if err != nil </span><span class="cov1" title="1">{
+                return fmt.Errorf("MongoDB ping failed: %w", err)
+        }</span>
+        <span class="cov1" title="1">return nil</span>
+}
+
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>

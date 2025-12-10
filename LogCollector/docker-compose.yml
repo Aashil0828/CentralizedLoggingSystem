@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  log-collector:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: log-collector
+    ports:
+      - "5514:5514"      # TCP port
+      - "5515:5515/udp"  # UDP port
+    volumes:
+      - ./config.json:/app/config.json:ro
+    environment:
+      - TZ=UTC
+    restart: unless-stopped
+    networks:
+      - logging-network
+    healthcheck:
+      test: ["CMD", "pgrep", "log-collector"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+networks:
+  logging-network:
+    driver: bridge
+

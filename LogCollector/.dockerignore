@@ -1,0 +1,36 @@
+# Binaries
+log-collector
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test files
+*_test.go
+coverage.out
+coverage.html
+
+# IDE and editor files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Git
+.git/
+.gitignore
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Documentation (optional - remove if you want docs in container)
+README.md
+
+# OS files
+.DS_Store
+Thumbs.db
+

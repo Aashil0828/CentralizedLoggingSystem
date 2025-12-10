@@ -1,0 +1,15 @@
+# Linux Log Client Configuration
+
+service:
+  # Hostname that will appear in the generated logs
+  hostname: "aiops9242"
+  # Service type: linux or windows
+  type: "linux"
+
+network:
+  # TCP server address to send logs to
+  # Use "host.docker.internal" for Docker, "localhost" for binary execution
+  tcp_address: "host.docker.internal"
+  # TCP server port
+  tcp_port: 5514
+

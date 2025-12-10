@@ -1,0 +1,15 @@
+{
+  "worker_count": 4,
+  "channel_buffer_size": 1000,
+  "bind_address": "0.0.0.0",
+  "tcp_port": 5514,
+  "udp_port": 5515,
+  "central_logging_url": "http://localhost:8085",
+  "forward_timeout_ms": 5000,
+  "submit_timeout_ms": 100,
+  "batch_size": 100,
+  "batch_flush_timeout_ms": 5000,
+  "blacklisted_usernames": ["admin", "root", "test"],
+  "blacklisted_ips": ["192.168.1.100", "10.0.0.50"]
+}
+

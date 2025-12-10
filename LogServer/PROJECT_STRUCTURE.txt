@@ -1,0 +1,166 @@
+LogServer - Gin Microservice for Log Ingestion and Querying
+============================================================
+
+PROJECT STRUCTURE:
+------------------
+
+LogServer/
+├── cmd/
+│   └── server/
+│       └── main.go                    # Application entry point with Gin router setup
+│
+├── internal/
+│   ├── config/
+│   │   └── config.go                  # Configuration management (env variables)
+│   │
+│   ├── handlers/
+│   │   └── log_handler.go             # HTTP handlers for /ingest and /logs endpoints
+│   │
+│   ├── models/
+│   │   └── log.go                     # Domain models (Log, IngestRequest, Filters, Options)
+│   │
+│   └── storage/
+│       ├── interface.go               # Storage interface abstraction
+│       └── mongodb.go                 # MongoDB implementation with indexes
+│
+├── scripts/
+│   └── test_api.sh                    # Automated API testing script
+│
+├── .env.example                       # Environment variables template
+├── .gitignore                         # Git ignore rules
+├── docker-compose.yml                 # MongoDB Docker setup
+├── go.mod                             # Go module dependencies
+├── go.sum                             # Go module checksums
+├── Makefile                           # Build and development commands
+├── QUICKSTART.md                      # Quick start guide
+└── README.md                          # Complete documentation
+
+KEY FEATURES:
+-------------
+
+1. LOG INGESTION (POST /api/v1/ingest)
+   - Accepts JSON logs with service, level, username, message
+   - Automatic timestamp generation
+   - Blacklist flag support
+   - Custom metadata support
+   - Direct storage to MongoDB
+
+2. LOG QUERYING (GET /api/v1/logs)
+   - Filter by: service, level, username, is.blacklisted
+   - Options: limit, sort, skip (pagination)
+   - Indexed queries for performance
+   - Flexible sorting (ascending/descending)
+
+3. STORAGE LAYER
+   - Interface-based design (easily swappable)
+   - MongoDB implementation with connection pooling
+   - Automatic index creation on startup
+   - Graceful connection handling
+
+4. CONFIGURATION
+   - Environment variable based
+   - Sensible defaults
+   - Support for .env files
+   - Configurable timeouts and ports
+
+TECHNOLOGY STACK:
+-----------------
+
+- Language: Go 1.21+
+- Web Framework: Gin
+- Database: MongoDB 7.0
+- Driver: Official MongoDB Go Driver
+- Configuration: godotenv
+
+API ENDPOINTS:
+--------------
+
+1. GET /health
+   - Health check endpoint
+   - Returns storage connection status
+
+2. POST /api/v1/ingest
+   - Ingest new log entries
+   - Required: service, level, message
+   - Optional: username, is_blacklisted, metadata
+
+3. GET /api/v1/logs
+   - Query logs with filters
+   - Supports: service, level, username, is.blacklisted
+   - Options: limit, sort, skip
+
+EXAMPLE QUERIES:
+----------------
+
+# Filter by service
+GET /api/v1/logs?service=windows_logout
+
+# Filter by level
+GET /api/v1/logs?level=error
+
+# Multiple filters
+GET /api/v1/logs?service=linux_login&level=warn
+
+# Blacklisted users
+GET /api/v1/logs?username=root&is.blacklisted=true
+
+# With limit and sort
+GET /api/v1/logs?limit=10&sort=-timestamp
+
+MONGODB INDEXES:
+----------------
+
+The service automatically creates indexes on:
+- timestamp (descending) - for time-based queries
+- service - for service filtering
+- level - for log level filtering
+- username - for user-specific queries
+- is_blacklisted - for blacklist filtering
+
+DEVELOPMENT WORKFLOW:
+---------------------
+
+1. Start MongoDB:
+   make docker-up
+
+2. Run server:
+   make run
+
+3. Test API:
+   make test-api
+
+4. Build binary:
+   make build
+
+5. Stop MongoDB:
+   make docker-down
+
+MODULAR DESIGN:
+---------------
+
+The codebase follows clean architecture principles:
+
+- models/: Domain entities (no dependencies)
+- storage/: Data access layer (interface + implementation)
+- handlers/: HTTP layer (uses storage interface)
+- config/: Configuration management
+- cmd/: Application entry point
+
+This design allows:
+- Easy testing (mock storage interface)
+- Swappable storage backends (file, SQL, etc.)
+- Clear separation of concerns
+- Maintainable and scalable code
+
+PRODUCTION READY:
+-----------------
+
+✓ Graceful shutdown handling
+✓ Context-based timeouts
+✓ Connection pooling
+✓ Error handling and logging
+✓ CORS middleware
+✓ Health check endpoint
+✓ Environment-based configuration
+✓ Database indexes for performance
+✓ Structured logging with Gin

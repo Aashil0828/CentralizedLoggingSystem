@@ -1,0 +1,107 @@
+version: '3.8'
+
+services:
+  # Linux Log Client Service
+  linux-log-client:
+    build:
+      context: .
+      dockerfile: Dockerfile.linux
+    container_name: linux-log-client
+    hostname: linux-client-docker
+    restart: unless-stopped
+    networks:
+      - log-network
+    # Enable access to host machine (works on Linux, Mac, Windows)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      - TZ=UTC
+      - CONFIG_PATH=/app/config.yaml
+    volumes:
+      # Mount custom config if needed
+      - ./configs/linux-client-config.yaml:/app/config.yaml:ro
+    # Override config values via environment variables if needed
+    # You can modify the config file or use command line args
+    command: ["/app/linux-log-client", "-config", "/app/config.yaml"]
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    # Resource limits (optional)
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 128M
+        reservations:
+          cpus: '0.1'
+          memory: 64M
+
+  # Windows Log Client Service
+  windows-log-client:
+    build:
+      context: .
+      dockerfile: Dockerfile.windows
+    container_name: windows-log-client
+    hostname: windows-client-docker
+    restart: unless-stopped
+    networks:
+      - log-network
+    # Enable access to host machine (works on Linux, Mac, Windows)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      - TZ=UTC
+      - CONFIG_PATH=/app/config.yaml
+    volumes:
+      # Mount custom config if needed
+      - ./configs/windows-client-config.yaml:/app/config.yaml:ro
+    # Override config values via environment variables if needed
+    command: ["/app/windows-log-client", "-config", "/app/config.yaml"]
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    # Resource limits (optional)
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 128M
+        reservations:
+          cpus: '0.1'
+          memory: 64M
+
+  # Optional: Log Collector Service (for testing)
+  # Uncomment this if you want to run a simple log collector alongside the clients
+  # log-collector:
+  #   image: alpine:latest
+  #   container_name: log-collector
+  #   hostname: log-collector
+  #   restart: unless-stopped
+  #   networks:
+  #     - log-network
+  #   ports:
+  #     - "5140:5140"  # Linux client port
+  #     - "5141:5141"  # Windows client port
+  #   command: |
+  #     sh -c "apk add --no-cache netcat-openbsd && 
+  #            nc -l -p 5140 & 
+  #            nc -l -p 5141 & 
+  #            wait"
+  #   logging:
+  #     driver: "json-file"
+  #     options:
+  #       max-size: "10m"
+  #       max-file: "3"
+
+networks:
+  log-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
+          gateway: 172.28.0.1
+

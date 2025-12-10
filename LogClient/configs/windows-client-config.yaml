@@ -1,0 +1,15 @@
+# Windows Log Client Configuration
+
+service:
+  # Hostname that will appear in the generated logs
+  hostname: "WIN-EQ5V3RA5F7H"
+  # Service type: linux or windows
+  type: "windows"
+
+network:
+  # TCP server address to send logs to
+  # Use "host.docker.internal" for Docker, "localhost" for binary execution
+  tcp_address: "host.docker.internal"
+  # TCP server port
+  tcp_port: 5514
+
